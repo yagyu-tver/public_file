@@ -1,0 +1,142 @@
+{
+  "workbench.colorTheme": "Default Dark+",
+  "go.toolsEnvVars": {
+    "GOFLAGS": "-tags=parallel,serial,integration,integration_parallel,integration_read,integration_write"
+  },
+  "redhat.telemetry.enabled": true,
+  "editor.trimAutoWhitespace": false,
+  "files.trimTrailingWhitespace": true,
+  "editor.formatOnSave": true,
+  "files.autoSave": "afterDelay",
+  "[yml]": {
+    "editor.tabSize": 2
+  },
+  "[yaml]": {
+    "editor.tabSize": 2
+  },
+  "[vue]": {
+    "editor.tabSize": 2,
+    "editor.detectIndentation": false,
+    "editor.defaultFormatter": "esbenp.prettier-vscode"
+  },
+  "[javascript]": {
+    "editor.tabSize": 2,
+    "editor.formatOnSave": true,
+    "editor.defaultFormatter": "esbenp.prettier-vscode"
+  },
+  "[javascriptreact]": {
+    "editor.tabSize": 2,
+    "editor.formatOnSave": true,
+    "editor.defaultFormatter": "esbenp.prettier-vscode"
+  },
+  "[typescript]": {
+    "editor.tabSize": 2,
+    "editor.formatOnSave": true,
+    "editor.defaultFormatter": "esbenp.prettier-vscode"
+  },
+  "[typescriptreact]": {
+    "editor.tabSize": 2,
+    "editor.formatOnSave": true,
+    "editor.defaultFormatter": "esbenp.prettier-vscode"
+  },
+  "[go]": {
+    "editor.defaultFormatter": "golang.go",
+    "editor.formatOnSave": true
+  },
+  "[graphql]": {
+    "editor.defaultFormatter": null,
+    "editor.formatOnSave": false,
+  },
+  "gopls": {
+    "formatting.gofumpt": true
+  },
+  "files.insertFinalNewline": true,
+  "editor.inlineSuggest.enabled": true,
+  "github.copilot.enable": {
+    "*": true,
+    "plaintext": false,
+    "markdown": true,
+    "scminput": false,
+    "yaml": false
+  },
+  "stylelint.validate": ["vue", "typescript", "typescriptreact"],
+  "cSpell.userWords": [
+    "autoincrement",
+    "axios",
+    "CICD",
+    "cmds",
+    "ctxutil",
+    "cyclop",
+    "datetime",
+    "EPUB",
+    "fkey",
+    "forcetypeassert",
+    "Forter",
+    "Freeable",
+    "funlen",
+    "gomock",
+    "Gorm",
+    "Goroutines",
+    "mailcather",
+    "mailhog",
+    "mergo",
+    "microcms",
+    "mockgen",
+    "msgyu",
+    "NEXTAUTH",
+    "nolint",
+    "oripa",
+    "Paidy",
+    "Paypay",
+    "Presign",
+    "Presigner",
+    "primarykey",
+    "redigo",
+    "repositorymock",
+    "resultv",
+    "schemaspy",
+    "sentrygin",
+    "supabase",
+    "testfixtures",
+    "testid",
+    "Usecase",
+    "valiro"
+  ],
+  "editor.codeActionsOnSave": {
+    "source.fixAll.eslint": "explicit",
+    "source.fixAll.stylelint": "explicit"
+  },
+  "git.openRepositoryInParentFolders": "never",
+  "go.toolsManagement.autoUpdate": true,
+  "plantuml.commandArgs": [
+    "-Xmx2g", // Java起動時の最大ヒープサイズ設定
+    "-DPLANTUML_LIMIT_SIZE=16384" // 表示ダイアグラムの最大height&width設定
+  ],
+  "extensions.experimental.affinity": {
+    "asvetliakov.vscode-neovim": 1
+  },
+  "files.autoSaveDelay": 3000,
+  "github.copilot.editor.enableAutoCompletions": true,
+  "japanese-proofreading.textlint.全角文字と半角文字の間": false,
+  "japanese-proofreading.textlint.ひらく漢字": false,
+  "githubPullRequests.pullBranch": "never",
+  "github.copilot.chat.startDebugging.enabled": true,
+  "github.copilot.chat.generateTests.codeLens": true,
+  "github.copilot.chat.inlineChatCompletionTrigger.enabled": true,
+  "chat.detectParticipant.enabled": true,
+  "typescript.updateImportsOnFileMove.enabled": "always",
+  "typescript.locale": "en",
+  "javascript.updateImportsOnFileMove.enabled": "always",
+  "github.copilot.chat.editor.temporalContext.enabled": true,
+  "security.workspace.trust.untrustedFiles": "open",
+  "terminal.integrated.env.osx": {
+    "Q_NEW_SESSION": "1"
+  },
+  "docker.extension.enableComposeLanguageServer": false,
+  "github.copilot.nextEditSuggestions.enabled": true,
+  "svelte.enable-ts-plugin": true,
+  "editor.accessibilitySupport": "on",
+  "hediet.vscode-drawio.resizeImages": null,
+  "hediet.vscode-drawio.codeLinkActivated": true
+}
+
