@@ -1,0 +1,122 @@
+
+
+# ======================
+# 左側プロンプトのレイアウト定義
+# ======================
+# - $directory     : パス表示セグメント
+# - [ ](fg:.. bg:..): パワーラインの区切り(三角)。fg=直前セグメントのbg / bg=次セグメントのbgにすると綺麗に繋がる
+# - $git_branch / $git_status : Git情報
+# - 最後の [ ] は右端の区切り（次セグメントのbgは“デフォルト”想定）
+# - 行末の "\" は改行を無効化して1行に連結する
+# - "\n$character" で改行して次の行にプロンプト記号を出す
+format = """
+$directory\
+[ ](fg:#9929EA bg:#3B0270)\
+$git_branch\
+$git_status\
+[ ](fg:#3B0270)\
+$time\
+$cmd_duration\
+\n$character
+"""
+
+# ======================
+# 右側プロンプトのレイアウト(現在は利用していない)
+# ======================
+# 右寄せで表示する要素の並び
+# right_format = """
+# $cmd_duration\
+# $username\
+# $time
+# """
+
+# コマンドラインに1行分のスペースを入れる
+add_newline = true
+
+# ======================
+# ユーザー名セグメント
+# ======================
+[username]
+style_user = "white bold"
+style_root = "black bold"
+format = "user: [$user]($style) "
+disabled = false
+
+
+# ======================
+# 左右プロンプトの間を何で埋めるか（柔らかく均等配置）
+# ======================
+[fill]
+symbol = ' '
+
+# ======================
+# ディレクトリ(パス) セグメント
+# ======================
+[directory]
+style = "fg:#FAEB92 bg:#9929EA bold"
+# format = "[ $path ]($style)"
+truncation_length = 10
+truncate_to_repo = false
+truncation_symbol = "…/"
+# truncation_symbol = ' ' # nf-fa-folder_open
+# truncate_to_repo = false
+# style = 'fg:#7aa2f7 bg:#CC66DA'
+read_only = ' 󰌾 ' # nf-md-lock
+read_only_style = 'fg:#f7768e bg:#CC66DA'
+format = '[ $path ]($style)[$read_only]($read_only_style)'
+
+
+[directory.substitutions]
+"Documents" = "󰈙 "
+"Downloads" = " "
+"Music" = " "
+"Pictures" = " "
+
+# ======================
+# クラウド系は今回は非表示
+# ======================
+[aws]
+disabled = true
+[gcloud]
+disabled = true
+
+# ======================
+# Git ブランチ セグメント
+# ======================
+[git_branch]
+symbol = ""
+style = "bg:#3B0270"
+format = '[[ $symbol $branch ](fg:#769ff0 bg:#3B0270)]($style)'
+
+# ======================
+# Git ステータス セグメント
+# ======================
+[git_status]
+style = "bg:#3B0270"
+format = '[[($all_status$ahead_behind )](fg:#769ff0 bg:#3B0270)]($style)'
+
+# ======================
+# コマンド実行時間
+# ======================
+[cmd_duration]
+min_time = 1
+style = 'fg:#769ff0'
+show_milliseconds = true
+format = "[$duration]($style)" # nf-pl-right_soft_divider, nf-mdi-clock
+
+# ======================
+# 時刻表示
+# ======================
+[time]
+disabled = false
+time_format = "%R" # Hour:Minute Format
+# style = "bg:#1d2230"
+# format = '[[   $time ](fg:#a0a9cb)]($style)'
+format = '[[ $time ](fg:#a0a9cb)]($style)'
+
+# ======================
+# プロンプト記号
+# ======================
+[character]
+vimcmd_symbol = '[V](bold green) '
+
