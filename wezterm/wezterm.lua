@@ -5,7 +5,7 @@ config.automatically_reload_config = true
 config.font_size = 12.0
 config.use_ime = true
 config.window_background_opacity = 0.85
-config.macos_window_background_blur = 20
+config.macos_window_background_blur = 0
 
 ----------------------------------------------------
 -- Tab
@@ -27,6 +27,7 @@ config.colors = {
     background = "rgba(0,0,0,0)", -- 全体の背景も透過
     inactive_tab_edge = "none",
   },
+  split = "#6F00FF", -- ペイン分割線を紫に
 }
 
 -- config.window_frame = {
@@ -85,7 +86,8 @@ wezterm.on("format-tab-title", function(tab, tabs, panes, config, hover, max_wid
     bg, fg = inactive_bg, inactive_fg
   end
   local edge_foreground = background
-  local title = "   " .. wezterm.truncate_right(tab.active_pane.title, max_width - 1) .. "   "
+  local index = tab.tab_index + 1
+  local title = "  " .. index .. ": " .. wezterm.truncate_right(tab.active_pane.title, max_width - 4) .. "  "
   return {
     { Background = { Color = bg } }, -- ★計算した bg を使う
     { Foreground = { Color = fg } }, -- ★計算した fg を使う
@@ -97,9 +99,47 @@ end)
 -- keybinds
 ----------------------------------------------------
 config.disable_default_key_bindings = true
-config.keys = require("keybinds").keys
-config.key_tables = require("keybinds").key_tables
+local keybinds = require("keybinds")
+config.keys = keybinds.keys
+config.key_tables = keybinds.key_tables
 config.leader = { key = "Space", mods = "CTRL", timeout_milliseconds = 2000 }
+
+----------------------------------------------------
+-- Command Palette
+----------------------------------------------------
+wezterm.on("augment-command-palette", function()
+  local entries = {}
+  for _, item in ipairs(keybinds.launcher_choices) do
+    table.insert(entries, {
+      brief = "Launch: " .. item.label,
+      icon = item.icon,
+      action = keybinds.spawn_overlay_pane(item.command),
+    })
+  end
+  return entries
+end)
+
+----------------------------------------------------
+-- Pane
+----------------------------------------------------
+-- 非アクティブペインを暗くして区別
+config.inactive_pane_hsb = {
+  brightness = 0.6,
+}
+
+----------------------------------------------------
+-- Border
+----------------------------------------------------
+config.window_frame = {
+  border_left_width = "2px",
+  border_right_width = "2px",
+  border_bottom_height = "2px",
+  border_top_height = "2px",
+  border_left_color = "#6F00FF",
+  border_right_color = "#6F00FF",
+  border_bottom_color = "#6F00FF",
+  border_top_color = "#6F00FF",
+}
 
 return config
 
