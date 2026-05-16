@@ -14,7 +14,7 @@ local function spawn_overlay_pane(command)
     local new_pane = pane:split({
       direction = "Bottom",
       size = 1.0,
-      args = { os.getenv("SHELL"), "-lc", command },
+      args = { os.getenv("SHELL") or "zsh", "-lc", command },
     })
     window:perform_action(act.TogglePaneZoomState, new_pane)
   end)
@@ -30,6 +30,7 @@ wezterm.on("update-right-status", function(window, pane)
   end
 
   local tab = window:active_tab()
+  if not tab then return end
   local panes = tab:panes_with_info()
   local pane_index = 0
   for i, p in ipairs(panes) do
@@ -96,23 +97,13 @@ return {
         choices = (function()
           local choices = {}
           for _, item in ipairs(launcher_choices) do
-            table.insert(choices, { label = item.label })
+            table.insert(choices, { label = item.label, id = item.command })
           end
           return choices
         end)(),
-        action = wezterm.action_callback(function(window, pane, _id, label)
-          if not label then return end
-          for _, item in ipairs(launcher_choices) do
-            if item.label == label then
-              local new_pane = pane:split({
-                direction = "Bottom",
-                size = 1.0,
-                args = { os.getenv("SHELL"), "-lc", item.command },
-              })
-              window:perform_action(act.TogglePaneZoomState, new_pane)
-              return
-            end
-          end
+        action = wezterm.action_callback(function(window, pane, id, label)
+          if not id then return end
+          window:perform_action(spawn_overlay_pane(id), pane)
         end),
       }),
     },
