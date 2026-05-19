@@ -1,16 +1,52 @@
 local wezterm = require("wezterm")
 local act = wezterm.action
 
+-- Launcher choices（InputSelector・コマンドパレット共通）
+local launcher_choices = {
+  { label = "Lazygit", command = "lazygit", icon = "md_git" },
+  { label = "Neovim", command = "nvim", icon = "md_file_edit" },
+  { label = "Shell", command = "zsh", icon = "md_console" },
+}
+
+-- オーバーレイペインでコマンドを実行するヘルパー関数
+local function spawn_overlay_pane(command)
+  return wezterm.action_callback(function(window, pane)
+    local new_pane = pane:split({
+      direction = "Bottom",
+      size = 1.0,
+      args = { os.getenv("SHELL") or "zsh", "-lc", command },
+    })
+    window:perform_action(act.TogglePaneZoomState, new_pane)
+  end)
+end
+
 -- Show which key table is active in the status area
 wezterm.on("update-right-status", function(window, pane)
+  local parts = {}
+
   local name = window:active_key_table()
   if name then
-    name = "TABLE: " .. name
+    table.insert(parts, "TABLE: " .. name)
   end
-  window:set_right_status(name or "")
+
+  local tab = window:active_tab()
+  if not tab then return end
+  local panes = tab:panes_with_info()
+  local pane_index = 0
+  for i, p in ipairs(panes) do
+    if p.is_active then
+      pane_index = i - 1
+      break
+    end
+  end
+  table.insert(parts, "PANE: " .. pane_index)
+
+  window:set_right_status(table.concat(parts, "  |  "))
 end)
 
 return {
+  launcher_choices = launcher_choices,
+  spawn_overlay_pane = spawn_overlay_pane,
   keys = {
     {
       -- 検索
@@ -52,6 +88,26 @@ return {
         end),
       }),
     },
+    -- オーバーレイ起動 (leader + o)
+    {
+      key = "o",
+      mods = "LEADER",
+      action = act.InputSelector({
+        title = "Overlay",
+        choices = (function()
+          local choices = {}
+          for _, item in ipairs(launcher_choices) do
+            table.insert(choices, { label = item.label, id = item.command })
+          end
+          return choices
+        end)(),
+        action = wezterm.action_callback(function(window, pane, id, label)
+          if not id then return end
+          window:perform_action(spawn_overlay_pane(id), pane)
+        end),
+      }),
+    },
+
     -- コマンドパレット表示
     { key = "p", mods = "SUPER", action = act.ActivateCommandPalette },
     -- Tab移動
@@ -65,8 +121,14 @@ return {
     { key = "w", mods = "SUPER", action = act({ CloseCurrentTab = { confirm = true } }) },
     { key = "}", mods = "LEADER", action = act({ MoveTabRelative = 1 }) },
 
-    -- 画面フルスクリーン切り替え
-    { key = "Enter", mods = "ALT", action = act.ToggleFullScreen },
+    -- 画面最大化切り替え（macOSフルスクリーンではなくウィンドウ最大化）
+    {
+      key = "Enter",
+      mods = "ALT",
+      action = wezterm.action_callback(function(window, pane)
+        window:maximize()
+      end),
+    },
 
     -- コピーモード
     -- { key = 'X', mods = 'LEADER', action = act.ActivateKeyTable{ name = 'copy_mode', one_shot =false }, },
@@ -89,7 +151,7 @@ return {
     { key = "k", mods = "LEADER", action = act.ActivatePaneDirection("Up") },
     { key = "j", mods = "LEADER", action = act.ActivatePaneDirection("Down") },
     -- Pane選択
-    { key = "[", mods = "CTRL|SHIFT", action = act.PaneSelect },
+    { key = "p", mods = "LEADER", action = act.PaneSelect },
     -- 選択中のPaneのみ表示
     { key = "z", mods = "LEADER", action = act.TogglePaneZoomState },
 
@@ -127,13 +189,14 @@ return {
   key_tables = {
     -- Paneサイズ調整 leader + s
     resize_pane = {
-      { key = "h", action = act.AdjustPaneSize({ "Left", 1 }) },
-      { key = "l", action = act.AdjustPaneSize({ "Right", 1 }) },
-      { key = "k", action = act.AdjustPaneSize({ "Up", 1 }) },
-      { key = "j", action = act.AdjustPaneSize({ "Down", 1 }) },
+      { key = "h", action = act.AdjustPaneSize({ "Left", 10 }) },
+      { key = "l", action = act.AdjustPaneSize({ "Right", 10 }) },
+      { key = "k", action = act.AdjustPaneSize({ "Up", 5 }) },
+      { key = "j", action = act.AdjustPaneSize({ "Down", 5 }) },
 
       -- Cancel the mode by pressing escape
       { key = "Enter", action = "PopKeyTable" },
+      { key = "Escape", action = "PopKeyTable" },
     },
     activate_pane = {
       { key = "h", action = act.ActivatePaneDirection("Left") },
