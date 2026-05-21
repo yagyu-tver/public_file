@@ -79,6 +79,14 @@ snippets:
     keyword: lg
     snippet: lazygit
 
+  - name: plamo-translate to Japanese
+    keyword: plamo
+    snippet: plamo-translate --to Japanese
+
+  - name: plamo-translate server
+    keyword: plamos
+    snippet: plamo-translate server
+
   - name: null redirect
     keyword: "null"
     snippet: ">/dev/null 2>&1"
