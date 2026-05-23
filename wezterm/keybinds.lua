@@ -201,7 +201,7 @@ return {
       key = "m",
       mods = "LEADER",
       action = spawn_overlay_pane([[
-        CLAUDE="$(command -v claude 2>/dev/null || echo '/Users/gyu/projects/github.com/msgyu/dotfiles/tools/.asdf/shims/claude')"
+        CLAUDE="$(command -v claude)"
         WZ="$(command -v wezterm)"
         listfile=$(mktemp)
         tmpfile=$(mktemp)
