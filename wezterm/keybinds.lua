@@ -204,7 +204,7 @@ return {
         tmpfile=$(mktemp)
 
         python3 -c "
-import json, subprocess, sys
+import json, os, subprocess, sys
 CLAUDE  = '$CLAUDE'
 WEZTERM = '$WZ'
 try:
@@ -214,6 +214,11 @@ try:
     r2 = subprocess.run([CLAUDE, 'agents', '--json'], capture_output=True, text=True)
     if not r2.stdout.strip(): raise Exception('claude agents empty: ' + r2.stderr)
     agents = json.loads(r2.stdout)
+    cur_pane_id = os.environ.get('WEZTERM_PANE', '')
+    for p in panes:
+        if str(p['pane_id']) == cur_pane_id:
+            print('#CUR_WS:' + p.get('workspace', 'default'))
+            break
     agent_by_cwd = {a['cwd'].rstrip('/'): a for a in agents}
     for pane in panes:
         if 'Claude Code' not in pane.get('title', ''):
@@ -225,7 +230,7 @@ try:
         status = '✅ 待機中' if agent['status'] == 'idle' else '⏳ 処理中'
         ws  = pane.get('workspace', 'default')
         cwd = pane_cwd.replace('/Users/gyu', '~')
-        print(str(pane['pane_id']) + '|' + ws + '|' + str(pane['tab_id']) + '\t' + status + '  [' + ws + ']  Tab:' + str(pane['tab_id']) + '  ' + cwd)
+        print(str(pane['pane_id']) + '|' + ws + '\t' + status + '  [' + ws + ']  Tab:' + str(pane['tab_id']) + '  ' + cwd)
 except Exception as e:
     print('ERROR:', e, file=sys.stderr)
     sys.exit(1)
@@ -234,12 +239,17 @@ except Exception as e:
         if [ $? -ne 0 ]; then
           cat /tmp/wezterm_claude_err.txt && read -r
         else
-          fzf --delimiter='\t' --with-nth=2 --prompt='Claude Code > ' <"$listfile" >"$tmpfile"
+          current_ws=$(grep '^#CUR_WS:' "$listfile" | cut -d: -f2)
+          grep -v '^#CUR_WS:' "$listfile" | fzf --delimiter='\t' --with-nth=2 --prompt='Claude Code > ' >"$tmpfile"
           selected=$(cut -f1 "$tmpfile")
           pane_id="${selected%%|*}"
           workspace="$(echo "$selected" | cut -d'|' -f2)"
           if [ -n "$pane_id" ]; then
-            printf '%s\n%s\n' "$pane_id" "$workspace" > /tmp/wezterm_claude_target
+            if [ "$workspace" = "$current_ws" ]; then
+              "$WZ" cli activate-pane --pane-id "$pane_id" 2>/dev/null
+            else
+              printf '%s\n%s\n' "$pane_id" "$workspace" > /tmp/wezterm_claude_target
+            fi
           fi
         fi
         rm -f "$listfile" "$tmpfile"
