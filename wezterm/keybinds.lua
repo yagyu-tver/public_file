@@ -206,8 +206,9 @@ try:
         if not agent:
             continue
         status = '✅ 待機中' if agent['status'] == 'idle' else '⏳ 処理中'
+        ws  = pane.get('workspace', 'default')
         cwd = pane_cwd.replace('/Users/gyu', '~')
-        label = f\"{status}  Tab:{pane['tab_id']}  Pane:{pane['pane_id']}  {cwd}\"
+        label = f\"{status}  [{ws}]  Tab:{pane['tab_id']}  {cwd}\"
         print(str(pane['pane_id']) + '\t' + label)
 except Exception as e:
     print('ERROR:', e, file=sys.stderr)
