@@ -2,7 +2,7 @@ local wezterm = require("wezterm")
 local config = wezterm.config_builder()
 
 config.automatically_reload_config = true
-config.status_update_interval = 800
+config.status_update_interval = 700
 config.font_size = 12.0
 config.use_ime = true
 config.window_background_opacity = 0.85
