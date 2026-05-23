@@ -229,19 +229,31 @@ try:
         raise Exception('current pane (WEZTERM_PANE=' + cur_pane_id + ') not found in pane list')
     print('#CUR_WS:'  + cur_pane.get('workspace', 'default'))
     print('#CUR_WIN:' + str(cur_pane['window_id']))
-    agent_by_cwd = {a['cwd'].rstrip('/'): a for a in agents}
-    for pane in panes:
-        if 'Claude Code' not in pane.get('title', ''):
+    import re
+    pane_by_id = {str(p['pane_id']): p for p in panes}
+    home = os.environ.get('HOME', '')
+    def get_wezterm_pane_from_pid(pid):
+        try:
+            r = subprocess.run(['ps', 'eww', '-p', str(pid)], capture_output=True, text=True)
+            m = re.search(r'WEZTERM_PANE=(\d+)', r.stdout)
+            return m.group(1) if m else None
+        except Exception:
+            return None
+    for agent in agents:
+        pid = agent.get('pid')
+        if not pid:
             continue
-        pane_cwd = pane.get('cwd', '').replace('file://', '').rstrip('/')
-        agent = agent_by_cwd.get(pane_cwd)
-        if not agent:
+        pane_id_str = get_wezterm_pane_from_pid(pid)
+        if not pane_id_str or pane_id_str == cur_pane_id:
+            continue
+        pane = pane_by_id.get(pane_id_str)
+        if not pane:
             continue
         status = '⚪ 待機中' if agent['status'] == 'idle' else '🟢 処理中'
         ws  = pane.get('workspace', 'default')
-        home = os.environ.get('HOME', '')
-        cwd = pane_cwd.replace(home, '~') if home else pane_cwd
-        print(str(pane['pane_id']) + '|' + ws + '\t' + status + '  [' + ws + ']  Tab:' + str(pane['tab_id']) + '  ' + cwd)
+        cwd = agent.get('cwd', '').rstrip('/')
+        cwd = cwd.replace(home, '~') if home else cwd
+        print(pane_id_str + '|' + ws + '\t' + status + '  [' + ws + ']  Tab:' + str(pane['tab_id']) + '  ' + cwd)
 except Exception as e:
     print('ERROR:', e, file=sys.stderr)
     sys.exit(1)
