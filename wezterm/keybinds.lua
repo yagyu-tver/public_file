@@ -232,7 +232,7 @@ try:
         agent = agent_by_cwd.get(pane_cwd)
         if not agent:
             continue
-        status = '✅ 待機中' if agent['status'] == 'idle' else '⏳ 処理中'
+        status = '⚪ 待機中' if agent['status'] == 'idle' else '🟢 処理中'
         ws  = pane.get('workspace', 'default')
         home = os.environ.get('HOME', '')
         cwd = pane_cwd.replace(home, '~') if home else pane_cwd
