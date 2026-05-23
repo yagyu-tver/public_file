@@ -172,6 +172,33 @@ return {
     { key = "8", mods = "SUPER", action = act.ActivateTab(7) },
     { key = "9", mods = "SUPER", action = act.ActivateTab(-1) },
 
+    -- WezTermログ表示 leader + l
+    {
+      key = "l",
+      mods = "LEADER",
+      action = spawn_overlay_pane("tail -f $(ls -t ~/.local/share/wezterm/wezterm-gui-log-*.txt | head -1)"),
+    },
+
+    -- Claude Code pane一覧 leader + m
+    {
+      key = "m",
+      mods = "LEADER",
+      action = spawn_overlay_pane([[
+        tmpfile=$(mktemp)
+        wezterm cli list --format json \
+          | python3 -c "
+import json, sys
+for p in json.load(sys.stdin):
+    if 'Claude Code' in (p.get('title') or ''):
+        print(str(p['pane_id']) + '\t' + p['title'])
+" \
+          | fzf --delimiter='\t' --with-nth=2 --prompt='Claude Code> ' > "$tmpfile"
+        pane_id=$(cut -f1 "$tmpfile")
+        rm -f "$tmpfile"
+        [ -n "$pane_id" ] && wezterm cli activate-pane --pane-id "$pane_id"
+      ]]),
+    },
+
     -- コマンドパレット
     { key = "p", mods = "SHIFT|CTRL", action = act.ActivateCommandPalette },
     -- 設定再読み込み
