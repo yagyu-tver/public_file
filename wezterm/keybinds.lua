@@ -186,10 +186,10 @@ return {
     { key = "8", mods = "SUPER", action = act.ActivateTab(7) },
     { key = "9", mods = "SUPER", action = act.ActivateTab(-1) },
 
-    -- WezTermログ表示 leader + l
+    -- WezTermログ表示 leader + L
     {
       key = "l",
-      mods = "LEADER",
+      mods = "LEADER|SHIFT",
       action = spawn_overlay_pane("tail -f $(ls -t ~/.local/share/wezterm/wezterm-gui-log-*.txt | head -1)"),
     },
 
