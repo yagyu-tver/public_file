@@ -193,7 +193,11 @@ return {
     {
       key = "l",
       mods = "LEADER|SHIFT",
-      action = spawn_overlay_pane("tail -f $(ls -t ~/.local/share/wezterm/wezterm-gui-log-*.txt | head -1)"),
+      action = spawn_overlay_pane([[
+        logfile=$(ls -t ~/.local/share/wezterm/wezterm-gui-log-*.txt 2>/dev/null | head -1)
+        [ -z "$logfile" ] && { echo "No WezTerm log files found"; read -r; exit 1; }
+        tail -f "$logfile"
+      ]]),
     },
 
     -- Claude Code pane一覧 leader + m
@@ -203,7 +207,8 @@ return {
       action = spawn_overlay_pane([[
         CLAUDE="$(command -v claude)"
         WZ="$(command -v wezterm)"
-        [ -z "$WZ" ] && { echo "ERROR: wezterm not found in PATH"; read -r; exit 1; }
+        [ -z "$CLAUDE" ] && { echo "ERROR: claude not found in PATH"; read -r; exit 1; }
+        [ -z "$WZ"     ] && { echo "ERROR: wezterm not found in PATH"; read -r; exit 1; }
         listfile=$(mktemp)
         tmpfile=$(mktemp)
 
