@@ -203,6 +203,7 @@ return {
       action = spawn_overlay_pane([[
         CLAUDE="$(command -v claude)"
         WZ="$(command -v wezterm)"
+        [ -z "$WZ" ] && { echo "ERROR: wezterm not found in PATH"; read -r; exit 1; }
         listfile=$(mktemp)
         tmpfile=$(mktemp)
 
@@ -262,7 +263,7 @@ except Exception as e:
             fi
           fi
         fi
-        rm -f "$listfile" "$tmpfile"
+        rm -f "$listfile" "$tmpfile" /tmp/wezterm_claude_err.txt
       ]]),
     },
 
