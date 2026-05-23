@@ -27,11 +27,11 @@ wezterm.on("update-right-status", function(window, pane)
   if f then
     local pane_id_str = f:read("l")
     local workspace   = f:read("l")
+    local source_ws   = f:read("l")
     f:close()
     os.remove(target_file)
-    if pane_id_str and workspace then
-      local current_workspace = wezterm.mux.get_active_workspace()
-      if workspace ~= current_workspace then
+    if pane_id_str and workspace and source_ws then
+      if workspace ~= source_ws then
         window:perform_action(act.SwitchToWorkspace({ name = workspace }), pane)
       end
       local target = wezterm.mux.get_pane(tonumber(pane_id_str))
@@ -263,7 +263,7 @@ except Exception as e:
               if [ "$workspace" = "$current_ws" ]; then
                 "$WZ" cli activate-pane --pane-id "$pane_id" 2>/dev/null
               else
-                printf '%s\n%s\n' "$pane_id" "$workspace" > "/tmp/wezterm_claude_target_${current_win}"
+                printf '%s\n%s\n%s\n' "$pane_id" "$workspace" "$current_ws" > "/tmp/wezterm_claude_target_${current_win}"
               fi
             fi
           fi
