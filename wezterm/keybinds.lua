@@ -185,17 +185,49 @@ return {
       mods = "LEADER",
       action = spawn_overlay_pane([[
         tmpfile=$(mktemp)
-        wezterm cli list --format json \
-          | python3 -c "
-import json, sys
-for p in json.load(sys.stdin):
-    if 'Claude Code' in (p.get('title') or ''):
-        print(str(p['pane_id']) + '\t' + p['title'])
-" \
-          | fzf --delimiter='\t' --with-nth=2 --prompt='Claude Code> ' > "$tmpfile"
-        pane_id=$(cut -f1 "$tmpfile")
-        rm -f "$tmpfile"
-        [ -n "$pane_id" ] && wezterm cli activate-pane --pane-id "$pane_id"
+        errfile=$(mktemp)
+        python3 -c "
+import json, subprocess, sys
+
+CLAUDE  = '/Users/gyu/projects/github.com/msgyu/dotfiles/tools/.asdf/shims/claude'
+WEZTERM = '/opt/homebrew/bin/wezterm'
+
+try:
+    panes  = json.loads(subprocess.run([WEZTERM, 'cli', 'list', '--format', 'json'], capture_output=True, text=True).stdout)
+    agents = json.loads(subprocess.run([CLAUDE, 'agents', '--json'], capture_output=True, text=True).stdout)
+
+    agent_by_cwd = {a['cwd'].rstrip('/'): a for a in agents}
+
+    for pane in panes:
+        if 'Claude Code' not in pane.get('title', ''):
+            continue
+        pane_cwd = pane.get('cwd', '').replace('file://', '').rstrip('/')
+        agent = agent_by_cwd.get(pane_cwd)
+        if not agent:
+            continue
+        status = '✅ 待機中' if agent['status'] == 'idle' else '⏳ 処理中'
+        cwd = pane_cwd.replace('/Users/gyu', '~')
+        label = f\"{status}  Tab:{pane['tab_id']}  Pane:{pane['pane_id']}  {cwd}\"
+        print(str(pane['pane_id']) + '\t' + label)
+except Exception as e:
+    print('ERROR:', e, file=sys.stderr)
+    sys.exit(1)
+" 2>"$errfile" | fzf --delimiter='\t' --with-nth=2 --prompt='Claude Code> ' >"$tmpfile"
+        if [ ${PIPESTATUS[0]} -ne 0 ] || [ -s "$errfile" ]; then
+          echo "=== DEBUG ===" && cat "$errfile" && read -r
+        else
+          pane_id=$(cut -f1 "$tmpfile")
+          if [ -n "$pane_id" ]; then
+            python3 -c "
+import subprocess
+subprocess.Popen(['/opt/homebrew/bin/wezterm', 'cli', 'activate-pane', '--pane-id', '$pane_id'],
+    stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+    start_new_session=True)
+"
+            sleep 0.3
+          fi
+        fi
+        rm -f "$tmpfile" "$errfile"
       ]]),
     },
 
