@@ -20,8 +20,22 @@ local function spawn_overlay_pane(command)
   end)
 end
 
--- Show which key table is active in the status area
+-- Claude Code pane切り替えの pending処理
+local CLAUDE_TARGET_FILE = "/tmp/wezterm_claude_target"
 wezterm.on("update-right-status", function(window, pane)
+  local f = io.open(CLAUDE_TARGET_FILE, "r")
+  if f then
+    local pane_id_str = f:read("l")
+    local workspace   = f:read("l")
+    f:close()
+    os.remove(CLAUDE_TARGET_FILE)
+    if pane_id_str and workspace then
+      window:perform_action(act.SwitchToWorkspace({ name = workspace }), pane)
+      local target = wezterm.mux.get_pane(tonumber(pane_id_str))
+      if target then target:activate() end
+    end
+  end
+
   local parts = {}
 
   local name = window:active_key_table()
@@ -184,20 +198,23 @@ return {
       key = "m",
       mods = "LEADER",
       action = spawn_overlay_pane([[
+        CLAUDE='/Users/gyu/projects/github.com/msgyu/dotfiles/tools/.asdf/shims/claude'
+        WZ="$(command -v wezterm || echo /opt/homebrew/bin/wezterm)"
+        listfile=$(mktemp)
         tmpfile=$(mktemp)
-        errfile=$(mktemp)
+
         python3 -c "
 import json, subprocess, sys
-
-CLAUDE  = '/Users/gyu/projects/github.com/msgyu/dotfiles/tools/.asdf/shims/claude'
-WEZTERM = '/opt/homebrew/bin/wezterm'
-
+CLAUDE  = '$CLAUDE'
+WEZTERM = '$WZ'
 try:
-    panes  = json.loads(subprocess.run([WEZTERM, 'cli', 'list', '--format', 'json'], capture_output=True, text=True).stdout)
-    agents = json.loads(subprocess.run([CLAUDE, 'agents', '--json'], capture_output=True, text=True).stdout)
-
+    r1 = subprocess.run([WEZTERM, 'cli', 'list', '--format', 'json'], capture_output=True, text=True)
+    if not r1.stdout.strip(): raise Exception('wezterm list empty: ' + r1.stderr)
+    panes = json.loads(r1.stdout)
+    r2 = subprocess.run([CLAUDE, 'agents', '--json'], capture_output=True, text=True)
+    if not r2.stdout.strip(): raise Exception('claude agents empty: ' + r2.stderr)
+    agents = json.loads(r2.stdout)
     agent_by_cwd = {a['cwd'].rstrip('/'): a for a in agents}
-
     for pane in panes:
         if 'Claude Code' not in pane.get('title', ''):
             continue
@@ -208,27 +225,24 @@ try:
         status = '✅ 待機中' if agent['status'] == 'idle' else '⏳ 処理中'
         ws  = pane.get('workspace', 'default')
         cwd = pane_cwd.replace('/Users/gyu', '~')
-        label = f\"{status}  [{ws}]  Tab:{pane['tab_id']}  {cwd}\"
-        print(str(pane['pane_id']) + '\t' + label)
+        print(str(pane['pane_id']) + '|' + ws + '|' + str(pane['tab_id']) + '\t' + status + '  [' + ws + ']  Tab:' + str(pane['tab_id']) + '  ' + cwd)
 except Exception as e:
     print('ERROR:', e, file=sys.stderr)
     sys.exit(1)
-" 2>"$errfile" | fzf --delimiter='\t' --with-nth=2 --prompt='Claude Code> ' >"$tmpfile"
-        if [ ${PIPESTATUS[0]} -ne 0 ] || [ -s "$errfile" ]; then
-          echo "=== DEBUG ===" && cat "$errfile" && read -r
+" >"$listfile" 2>/tmp/wezterm_claude_err.txt
+
+        if [ $? -ne 0 ]; then
+          cat /tmp/wezterm_claude_err.txt && read -r
         else
-          pane_id=$(cut -f1 "$tmpfile")
+          fzf --delimiter='\t' --with-nth=2 --prompt='Claude Code > ' <"$listfile" >"$tmpfile"
+          selected=$(cut -f1 "$tmpfile")
+          pane_id="${selected%%|*}"
+          workspace="$(echo "$selected" | cut -d'|' -f2)"
           if [ -n "$pane_id" ]; then
-            python3 -c "
-import subprocess
-subprocess.Popen(['/opt/homebrew/bin/wezterm', 'cli', 'activate-pane', '--pane-id', '$pane_id'],
-    stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
-    start_new_session=True)
-"
-            sleep 0.3
+            printf '%s\n%s\n' "$pane_id" "$workspace" > /tmp/wezterm_claude_target
           fi
         fi
-        rm -f "$tmpfile" "$errfile"
+        rm -f "$listfile" "$tmpfile"
       ]]),
     },
 
