@@ -20,17 +20,20 @@ local function spawn_overlay_pane(command)
   end)
 end
 
--- Claude Code pane切り替えの pending処理
-local CLAUDE_TARGET_FILE = "/tmp/wezterm_claude_target"
+-- Claude Code pane切り替えの pending処理（ウィンドウIDごとに独立したファイル）
 wezterm.on("update-right-status", function(window, pane)
-  local f = io.open(CLAUDE_TARGET_FILE, "r")
+  local target_file = "/tmp/wezterm_claude_target_" .. tostring(window:window_id())
+  local f = io.open(target_file, "r")
   if f then
     local pane_id_str = f:read("l")
     local workspace   = f:read("l")
     f:close()
-    os.remove(CLAUDE_TARGET_FILE)
+    os.remove(target_file)
     if pane_id_str and workspace then
-      window:perform_action(act.SwitchToWorkspace({ name = workspace }), pane)
+      local current_workspace = wezterm.mux.get_active_workspace()
+      if workspace ~= current_workspace then
+        window:perform_action(act.SwitchToWorkspace({ name = workspace }), pane)
+      end
       local target = wezterm.mux.get_pane(tonumber(pane_id_str))
       if target then target:activate() end
     end
@@ -198,8 +201,8 @@ return {
       key = "m",
       mods = "LEADER",
       action = spawn_overlay_pane([[
-        CLAUDE='/Users/gyu/projects/github.com/msgyu/dotfiles/tools/.asdf/shims/claude'
-        WZ="$(command -v wezterm || echo /opt/homebrew/bin/wezterm)"
+        CLAUDE="$(command -v claude 2>/dev/null || echo '/Users/gyu/projects/github.com/msgyu/dotfiles/tools/.asdf/shims/claude')"
+        WZ="$(command -v wezterm)"
         listfile=$(mktemp)
         tmpfile=$(mktemp)
 
@@ -215,10 +218,11 @@ try:
     if not r2.stdout.strip(): raise Exception('claude agents empty: ' + r2.stderr)
     agents = json.loads(r2.stdout)
     cur_pane_id = os.environ.get('WEZTERM_PANE', '')
-    for p in panes:
-        if str(p['pane_id']) == cur_pane_id:
-            print('#CUR_WS:' + p.get('workspace', 'default'))
-            break
+    cur_pane = next((p for p in panes if str(p['pane_id']) == cur_pane_id), None)
+    if cur_pane is None:
+        raise Exception('current pane (WEZTERM_PANE=' + cur_pane_id + ') not found in pane list')
+    print('#CUR_WS:'  + cur_pane.get('workspace', 'default'))
+    print('#CUR_WIN:' + str(cur_pane['window_id']))
     agent_by_cwd = {a['cwd'].rstrip('/'): a for a in agents}
     for pane in panes:
         if 'Claude Code' not in pane.get('title', ''):
@@ -229,7 +233,8 @@ try:
             continue
         status = '✅ 待機中' if agent['status'] == 'idle' else '⏳ 処理中'
         ws  = pane.get('workspace', 'default')
-        cwd = pane_cwd.replace('/Users/gyu', '~')
+        home = os.environ.get('HOME', '')
+        cwd = pane_cwd.replace(home, '~') if home else pane_cwd
         print(str(pane['pane_id']) + '|' + ws + '\t' + status + '  [' + ws + ']  Tab:' + str(pane['tab_id']) + '  ' + cwd)
 except Exception as e:
     print('ERROR:', e, file=sys.stderr)
@@ -240,15 +245,20 @@ except Exception as e:
           cat /tmp/wezterm_claude_err.txt && read -r
         else
           current_ws=$(grep '^#CUR_WS:' "$listfile" | cut -d: -f2)
-          grep -v '^#CUR_WS:' "$listfile" | fzf --delimiter='\t' --with-nth=2 --prompt='Claude Code > ' >"$tmpfile"
-          selected=$(cut -f1 "$tmpfile")
-          pane_id="${selected%%|*}"
-          workspace="$(echo "$selected" | cut -d'|' -f2)"
-          if [ -n "$pane_id" ]; then
-            if [ "$workspace" = "$current_ws" ]; then
-              "$WZ" cli activate-pane --pane-id "$pane_id" 2>/dev/null
-            else
-              printf '%s\n%s\n' "$pane_id" "$workspace" > /tmp/wezterm_claude_target
+          current_win=$(grep '^#CUR_WIN:' "$listfile" | cut -d: -f2)
+          if [ -z "$current_win" ]; then
+            echo "ERROR: current window not found" && read -r
+          else
+            grep -v '^#CUR_' "$listfile" | fzf --delimiter='\t' --with-nth=2 --prompt='Claude Code > ' >"$tmpfile"
+            selected=$(cut -f1 "$tmpfile")
+            pane_id="${selected%%|*}"
+            workspace="$(echo "$selected" | cut -d'|' -f2)"
+            if [ -n "$pane_id" ]; then
+              if [ "$workspace" = "$current_ws" ]; then
+                "$WZ" cli activate-pane --pane-id "$pane_id" 2>/dev/null
+              else
+                printf '%s\n%s\n' "$pane_id" "$workspace" > "/tmp/wezterm_claude_target_${current_win}"
+              fi
             fi
           fi
         fi
