@@ -1,0 +1,94 @@
+snippets:
+  - name: git status
+    keyword: gs
+    snippet: git status --short --branch
+
+  - name: git add
+    keyword: ga
+    snippet: git add
+
+  - name: git commit
+    keyword: gc
+    snippet: git commit
+
+  - name: git push
+    keyword: gp
+    snippet: git push origin HEAD
+
+  - name: git pull
+    keyword: gl
+    snippet: git pull
+
+  - name: git diff
+    keyword: gd
+    snippet: git diff
+
+  - name: git log
+    keyword: glo
+    snippet: git log --oneline --graph
+
+  - name: git checkout
+    keyword: gco
+    snippet: git checkout
+
+  - name: git branch
+    keyword: gb
+    snippet: git branch
+
+  - name: open PR for current branch
+    keyword: gpr
+    snippet: gh pr view --web
+
+  - name: create PR for current branch
+    keyword: gpc
+    snippet: gh pr create --web
+
+  - name: view PR for current branch
+    keyword: pr
+    snippet: gh pr view --web
+
+  - name: create PR for current branch
+    keyword: prc
+    snippet: gh pr create --web
+
+  - name: git switch my branch (fzf)
+    keyword: gsw
+    snippet: git for-each-ref --sort=-committerdate --format='%(authorname)\t%(refname:short)' refs/heads/ | grep "^$(git config user.name)" | cut -f2 | fzf | xargs git switch
+
+  - name: git switch recent branch (fzf)
+    keyword: gbs
+    snippet: "git reflog show --format='%gs' | grep 'checkout:' | sed 's/checkout: moving from .* to //' | awk '!seen[$0]++' | fzf | xargs git switch"
+
+  - name: git worktree add and cd
+    keyword: gwa
+    snippet: "gwa --branch="
+
+  - name: git worktree cd (fzf)
+    keyword: gwc
+    snippet: gwc
+
+  - name: git worktree remove
+    keyword: gwr
+    snippet: "gwr "
+
+  - name: git worktree list
+    keyword: gwtl
+    snippet: git worktree list
+
+  - name: lazygit
+    keyword: lg
+    snippet: lazygit
+
+  - name: plamo-translate to Japanese
+    keyword: plamo
+    snippet: plamo-translate --to Japanese
+
+  - name: plamo-translate server
+    keyword: plamos
+    snippet: plamo-translate server
+
+  - name: null redirect
+    keyword: "null"
+    snippet: ">/dev/null 2>&1"
+    context:
+      lbuffer: '.+\s'
