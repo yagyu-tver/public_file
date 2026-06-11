@@ -1,0 +1,50 @@
+snippets:
+  - name: mkdir
+    keyword: mk
+    snippet: mkdir {{dir_name}}
+
+  - name: docker compose up
+    keyword: dcu
+    snippet: docker compose up -d
+
+  - name: docker compose down
+    keyword: dcd
+    snippet: docker compose down
+
+  - name: docker compose logs
+    keyword: dcl
+    snippet: docker compose logs -f {{service}}
+
+  - name: docker compose exec
+    keyword: dce
+    snippet: docker compose exec {{service}} bash
+
+  - name: sheldon lock
+    keyword: shl
+    snippet: sheldon lock
+
+  - name: sheldon source
+    keyword: shs
+    snippet: sheldon source
+
+  - name: zeno edit
+    keyword: zenoe
+    snippet: nvim ~/.config/zeno/config.yml
+
+  - name: lazygit
+    keyword: lg
+    snippet: lazygit
+
+  - name: plamo-translate to Japanese
+    keyword: plamo
+    snippet: plamo-translate --to Japanese
+
+  - name: plamo-translate server
+    keyword: plamos
+    snippet: plamo-translate server
+
+  - name: null redirect
+    keyword: "null"
+    snippet: ">/dev/null 2>&1"
+    context:
+      lbuffer: '.+\s'

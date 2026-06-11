@@ -35,25 +35,9 @@ snippets:
     keyword: gb
     snippet: git branch
 
-  - name: open PR for current branch
-    keyword: gpr
-    snippet: gh pr view --web
-
-  - name: create PR for current branch
-    keyword: gpc
-    snippet: gh pr create --web
-
-  - name: view PR for current branch
-    keyword: pr
-    snippet: gh pr view --web
-
-  - name: create PR for current branch
-    keyword: prc
-    snippet: gh pr create --web
-
-  - name: gh auth login with org and repo scope
-    keyword: ghau
-    snippet: gh auth login -h github.com -s read:org,repo
+  - name: git restore .
+    keyword: gr
+    snippet: git restore .
 
   - name: git switch my branch (fzf)
     keyword: gsw
@@ -79,20 +63,34 @@ snippets:
     keyword: gwtl
     snippet: git worktree list
 
-  - name: lazygit
-    keyword: lg
-    snippet: lazygit
+  - name: open PR for current branch
+    keyword: gpr
+    snippet: gh pr view --web
 
-  - name: plamo-translate to Japanese
-    keyword: plamo
-    snippet: plamo-translate --to Japanese
+  - name: create PR for current branch
+    keyword: gpc
+    snippet: gh pr create --web
 
-  - name: plamo-translate server
-    keyword: plamos
-    snippet: plamo-translate server
+  - name: view PR for current branch
+    keyword: pr
+    snippet: gh pr view --web
 
-  - name: null redirect
-    keyword: "null"
-    snippet: ">/dev/null 2>&1"
-    context:
-      lbuffer: '.+\s'
+  - name: create PR for current branch
+    keyword: prc
+    snippet: gh pr create --web
+
+  - name: gh auth login with org and repo scope
+    keyword: ghau
+    snippet: gh auth login -h github.com -s read:org,repo
+
+  - name: create and clone repo
+    keyword: ghc
+    snippet: REPO={{repo_name}} && gh repo create "$REPO" --private && ghq get "git@github.com:msgyu/$REPO.git" && cd $(ghq list -p | grep "/$REPO$")
+
+  - name: ghq list and cd repository
+    keyword: ghcd
+    snippet: cd "$(ghq list -p | fzf)"
+
+  - name: ghq get repository
+    keyword: ghg
+    snippet: REPO={{repo_name}} && ghq get "git@github.com:msgyu/$REPO.git" && cd $(ghq list -p | grep "/$REPO$")

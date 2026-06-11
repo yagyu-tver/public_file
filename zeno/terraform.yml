@@ -1,0 +1,48 @@
+snippets:
+  - name: terraform init
+    keyword: ti
+    snippet: terraform init
+
+  - name: terraform plan
+    keyword: tp
+    snippet: terraform plan
+
+  - name: terraform plan -generate-config-out
+    keyword: tpg
+    snippet: terraform plan -generate-config-out=tmp.tf
+
+  - name: terraform apply
+    keyword: ta
+    snippet: terraform apply
+
+  - name: terraform apply -target
+    keyword: tat
+    snippet: terraform apply -target=
+
+  - name: terraform import
+    keyword: tim
+    snippet: terraform import
+
+  - name: terraform fmt --recursive
+    keyword: tfm
+    snippet: terraform fmt --recursive
+
+  - name: terraform state list
+    keyword: tsl
+    snippet: terraform state list
+
+  - name: terraform state mv
+    keyword: tmv
+    snippet: terraform state mv
+
+  - name: terraform state show
+    keyword: tsh
+    snippet: terraform state show
+
+  - name: terraform module file create
+    keyword: tmc
+    snippet: m={{module_name}} && mkdir "$m" && touch "$m"/main.tf "$m"/variables.tf "$m"/outputs.tf
+
+  - name: terraform tui
+    keyword: tui
+    snippet: tftui

@@ -1,0 +1,28 @@
+snippets:
+  - name: ecspresso init
+    keyword: ei
+    snippet: ecspresso init --cluster={{cluster}} --task-definition={{task-definition}}
+
+  - name: ecspresso register
+    keyword: ere
+    snippet: ecspresso register
+
+  - name: ecspresso run
+    keyword: erun
+    snippet: ecspresso run
+
+  - name: ecspresso deploy
+    keyword: edep
+    snippet: ecspresso deploy
+
+  - name: ecspresso verify
+    keyword: ecsv
+    snippet: ecspresso verify
+
+  - name: ecspresso render
+    keyword: eren
+    snippet: ecspresso render
+
+  - name: ecspresso diff
+    keyword: ediff
+    snippet: ecspresso diff
