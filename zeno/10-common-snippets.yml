@@ -51,6 +51,10 @@ snippets:
     keyword: prc
     snippet: gh pr create --web
 
+  - name: gh auth login with org and repo scope
+    keyword: ghau
+    snippet: gh auth login -h github.com -s read:org,repo
+
   - name: git switch my branch (fzf)
     keyword: gsw
     snippet: git for-each-ref --sort=-committerdate --format='%(authorname)\t%(refname:short)' refs/heads/ | grep "^$(git config user.name)" | cut -f2 | fzf | xargs git switch
