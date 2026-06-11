@@ -1,0 +1,8 @@
+snippets:
+  - name: aws logs tail
+    keyword: awsl
+    snippet: aws logs tail {{log-group}} --follow
+
+  - name: aws ecs describe-services
+    keyword: awss
+    snippet: aws ecs describe-services --cluster={{cluster}} --services={{service}}
