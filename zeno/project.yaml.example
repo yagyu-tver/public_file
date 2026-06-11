@@ -1,0 +1,12 @@
+snippets:
+  - name: example project env
+    keyword: pjstg
+    snippet: export ENV=stg && export AWS_ACCOUNT_ID={{account_id}} && export AWS_PROFILE={{profile}}
+
+  - name: example project down
+    keyword: pjdown
+    snippet: cd ~/projects/{{repo}} && MODE=down ./scripts/main.sh
+
+  - name: example project up
+    keyword: pjup
+    snippet: cd ~/projects/{{repo}} && MODE=up ./scripts/main.sh
