@@ -1,0 +1,36 @@
+snippets:
+  # nix-darwin (hostname is auto-detected)
+  - name: nix switch
+    keyword: nixs
+    snippet: sudo darwin-rebuild switch --flake "~/.config/nix#$(scutil --get LocalHostName)"
+
+  - name: nix build
+    keyword: nixb
+    snippet: darwin-rebuild build --flake "~/.config/nix#$(scutil --get LocalHostName)"
+
+  - name: nix check
+    keyword: nix-check
+    snippet: darwin-rebuild check --flake "~/.config/nix#$(scutil --get LocalHostName)"
+
+  # nix flake
+  - name: nix flake update
+    keyword: nfu
+    snippet: nix flake update --flake "~/.config/nix"
+
+  - name: nix flake show
+    keyword: nfs
+    snippet: nix flake show "~/.config/nix"
+
+  # garbage collection
+  - name: nix garbage collect
+    keyword: ngc
+    snippet: nix-collect-garbage -d
+
+completions:
+  # nix run apps (dotfiles の flake apps を補完)
+  - name: nix run apps
+    patterns:
+      - "^nix run \\.#$"
+    sourceCommand: "/nix/var/nix/profiles/default/bin/nix flake show ~/.config/nix --json 2>/dev/null | jq -r '.apps[\"aarch64-darwin\"] // {} | keys[]'"
+    options:
+      --prompt: "'nix run .#> '"
