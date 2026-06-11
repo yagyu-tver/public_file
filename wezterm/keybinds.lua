@@ -21,8 +21,26 @@ local function spawn_overlay_pane(command)
 end
 
 -- Claude Code pane切り替えの pending処理（ウィンドウIDごとに独立したファイル）
+-- Phase 1: target ファイル → SwitchToWorkspace → activate ファイルに pane_id を書く
+-- Phase 2: activate ファイル（前 tick 書き込み済み）→ pane:activate()
 wezterm.on("update-right-status", function(window, pane)
-  local target_file = "/tmp/wezterm_claude_target_" .. tostring(window:window_id())
+  local win_id        = tostring(window:window_id())
+  local target_file   = "/tmp/wezterm_claude_target_"   .. win_id
+  local activate_file = "/tmp/wezterm_claude_activate_" .. win_id
+
+  -- Phase 2: workspace 切り替え完了後に pane を activate（前 tick で書いたファイル）
+  local fa = io.open(activate_file, "r")
+  if fa then
+    local pid = fa:read("l")
+    fa:close()
+    os.remove(activate_file)
+    if pid then
+      local t = wezterm.mux.get_pane(tonumber(pid))
+      if t then t:activate() end
+    end
+  end
+
+  -- Phase 1: workspace 切り替えを実行し、pane_id の activate を次 tick に委譲
   local f = io.open(target_file, "r")
   if f then
     local pane_id_str = f:read("l")
@@ -34,8 +52,9 @@ wezterm.on("update-right-status", function(window, pane)
       if workspace ~= source_ws then
         window:perform_action(act.SwitchToWorkspace({ name = workspace }), pane)
       end
-      local target = wezterm.mux.get_pane(tonumber(pane_id_str))
-      if target then target:activate() end
+      -- activate は次 tick に委譲（SwitchToWorkspace の完了を待つ）
+      local fw = io.open(activate_file, "w")
+      if fw then fw:write(pane_id_str); fw:close() end
     end
   end
 
@@ -132,8 +151,43 @@ return {
     { key = "Tab", mods = "SHIFT|CTRL", action = act.ActivateTabRelative(-1) },
     -- Tab入れ替え
     { key = "{", mods = "LEADER", action = act({ MoveTabRelative = -1 }) },
-    -- Tab新規作成
-    { key = "t", mods = "SUPER", action = act({ SpawnTab = "CurrentPaneDomain" }) },
+    -- Tab新規作成（レイアウト選択）
+    {
+      key = "t",
+      mods = "SUPER",
+      action = spawn_overlay_pane([[
+        layouts=$(cat <<'LAYOUTS'
+single	Single        (no split)
+h50	Horizontal    50 : 50
+dev	Dev           65 : 35  (main | side)
+triple	Triple        65 : 35  (main | side top/bottom)
+quad	Quad          2 × 2    (50:50 / 50:50)
+LAYOUTS
+        )
+        choice=$(printf '%s' "$layouts" | fzf --delimiter=$'\t' --with-nth=2 --prompt='Layout > ')
+        [ -z "$choice" ] && exit 0
+        id=$(printf '%s' "$choice" | cut -f1)
+        new_pane=$(wezterm cli spawn)
+        case "$id" in
+          h50)
+            wezterm cli split-pane --pane-id "$new_pane" --right --percent 50
+            ;;
+          dev)
+            wezterm cli split-pane --pane-id "$new_pane" --right --percent 35
+            ;;
+          triple)
+            right=$(wezterm cli split-pane --pane-id "$new_pane" --right --percent 35)
+            wezterm cli split-pane --pane-id "$right" --bottom --percent 50
+            ;;
+          quad)
+            right=$(wezterm cli split-pane --pane-id "$new_pane" --right --percent 50)
+            wezterm cli split-pane --pane-id "$new_pane" --bottom --percent 50
+            wezterm cli split-pane --pane-id "$right" --bottom --percent 50
+            ;;
+        esac
+        wezterm cli activate-pane --pane-id "$new_pane"
+      ]]),
+    },
     -- Tabを閉じる
     { key = "w", mods = "SUPER", action = act({ CloseCurrentTab = { confirm = true } }) },
     { key = "}", mods = "LEADER", action = act({ MoveTabRelative = 1 }) },
@@ -211,11 +265,13 @@ return {
         [ -z "$WZ"     ] && { echo "ERROR: wezterm not found in PATH"; read -r; exit 1; }
         listfile=$(mktemp)
         tmpfile=$(mktemp)
+        errfile=$(mktemp)
+        trap 'rm -f "$listfile" "$tmpfile" "$errfile"' EXIT
 
-        python3 -c "
+        _CC="$CLAUDE" _WZ="$WZ" python3 -c "
 import json, os, subprocess, sys
-CLAUDE  = '$CLAUDE'
-WEZTERM = '$WZ'
+CLAUDE  = os.environ['_CC']
+WEZTERM = os.environ['_WZ']
 try:
     r1 = subprocess.run([WEZTERM, 'cli', 'list', '--format', 'json'], capture_output=True, text=True)
     if not r1.stdout.strip(): raise Exception('wezterm list empty: ' + r1.stderr)
@@ -232,18 +288,25 @@ try:
     import re
     pane_by_id = {str(p['pane_id']): p for p in panes}
     home = os.environ.get('HOME', '')
-    def get_wezterm_pane_from_pid(pid):
+    pids = [str(a['pid']) for a in agents if a.get('pid')]
+    pid_to_pane = {}
+    if pids:
         try:
-            r = subprocess.run(['ps', 'eww', '-p', str(pid)], capture_output=True, text=True)
-            m = re.search(r'WEZTERM_PANE=(\d+)', r.stdout)
-            return m.group(1) if m else None
+            r = subprocess.run(['ps', 'eww', '-p', ','.join(pids)], capture_output=True, text=True)
+            for line in r.stdout.splitlines():
+                cols = line.split(None, 1)
+                if len(cols) == 2 and cols[0].isdigit():
+                    m = re.search(r'WEZTERM_PANE=(\d+)', cols[1])
+                    if m:
+                        k = cols[0]
+                        pid_to_pane[k] = m.group(1)
         except Exception:
-            return None
+            pass
     for agent in agents:
         pid = agent.get('pid')
         if not pid:
             continue
-        pane_id_str = get_wezterm_pane_from_pid(pid)
+        pane_id_str = pid_to_pane.get(str(pid))
         if not pane_id_str or pane_id_str == cur_pane_id:
             continue
         pane = pane_by_id.get(pane_id_str)
@@ -257,12 +320,12 @@ try:
 except Exception as e:
     print('ERROR:', e, file=sys.stderr)
     sys.exit(1)
-" >"$listfile" 2>/tmp/wezterm_claude_err.txt
+" >"$listfile" 2>"$errfile"
 
         if [ $? -ne 0 ]; then
-          cat /tmp/wezterm_claude_err.txt && read -r
+          cat "$errfile" && read -r
         else
-          current_ws=$(grep '^#CUR_WS:' "$listfile" | cut -d: -f2)
+          current_ws=$(grep '^#CUR_WS:' "$listfile" | cut -d: -f2-)
           current_win=$(grep '^#CUR_WIN:' "$listfile" | cut -d: -f2)
           if [ -z "$current_win" ]; then
             echo "ERROR: current window not found" && read -r
@@ -270,7 +333,7 @@ except Exception as e:
             grep -v '^#CUR_' "$listfile" | fzf --delimiter='\t' --with-nth=2 --prompt='Claude Code > ' >"$tmpfile"
             selected=$(cut -f1 "$tmpfile")
             pane_id="${selected%%|*}"
-            workspace="$(echo "$selected" | cut -d'|' -f2)"
+            workspace="${selected#*|}"
             if [ -n "$pane_id" ]; then
               if [ "$workspace" = "$current_ws" ]; then
                 "$WZ" cli activate-pane --pane-id "$pane_id" 2>/dev/null
@@ -280,7 +343,7 @@ except Exception as e:
             fi
           fi
         fi
-        rm -f "$listfile" "$tmpfile" /tmp/wezterm_claude_err.txt
+        rm -f "$listfile" "$tmpfile" "$errfile"
       ]]),
     },
 
