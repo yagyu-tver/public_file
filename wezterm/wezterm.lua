@@ -12,7 +12,7 @@ config.macos_window_background_blur = 0
 -- Tab
 ----------------------------------------------------
 -- タイトルバーを非表示
-config.window_decorations = "RESIZE"
+config.window_decorations = "RESIZE | MACOS_FORCE_SQUARE_CORNERS"
 -- タブバーの表示
 config.show_tabs_in_tab_bar = true
 -- タブが一つの時は非表示
